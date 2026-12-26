@@ -17,6 +17,12 @@ if (( ! ${+commands[brew]} )) {
   return 2
 }
 
-brew bundle --file ${SCRIPT_HOME}/.Brewfile
+# GitHub's Mac runners already carry these tools. Homebrew no longer ships ready-built
+# packages for Intel Macs, so "brew bundle" there compiles them from source for hours.
+if (( ${+commands[cmake]} && ${+commands[jq]} && ${+commands[xcbeautify]} )) {
+  log_status "Using installed $(cmake --version | head -n 1), jq and xcbeautify"
+} else {
+  brew bundle --file ${SCRIPT_HOME}/.Brewfile
+}
 rehash
 log_group
