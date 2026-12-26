@@ -3,6 +3,8 @@
 #include "obs-module.h"
 #include "version.h"
 #include <obs-frontend-api.h>
+#include <QApplication>
+#include <QTimer>
 #include <QDesktopServices>
 #include <QGroupBox>
 #include <QLabel>
@@ -1186,7 +1188,12 @@ void MultistreamDock::stream_output_stop(void *data, calldata_t *calldata)
 				Qt::QueuedConnection);
 		}
 		if (!md->exiting) {
-			QMetaObject::invokeMethod(button, [output] { obs_output_release(output); }, Qt::QueuedConnection);
+			// The output's own thread can still be finishing when it signals "stop"
+			// (connection refused or dropped). Releasing it at once makes OBS join
+			// a thread that is detaching itself, which hangs or crashes OBS.
+			QMetaObject::invokeMethod(
+				qApp, [output] { QTimer::singleShot(3000, qApp, [output] { obs_output_release(output); }); },
+				Qt::QueuedConnection);
 		}
 		md->outputs.erase(it);
 		break;
